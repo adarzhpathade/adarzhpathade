@@ -20,7 +20,7 @@ out = [
     pic("header", "ADARSH'26 - frontend developer, B.Tech CS & IT '28"),
     pic("activity", "GitHub contribution graph for the last year"),
     pic("monthly", "Contributions per month, with streaks and busiest day"),
-    "".join(link(u, f'<img src="./assets/tile-{n}.svg" alt="{a}" width="32.5%">') for n, a, u in (
+    "".join(link(u, pic(f"tile-{n}", a, "32.5%")) for n, a, u in (
         ("build", "Build", "https://github.com/adarzhpathade?tab=repositories"),
         ("motion", "Motion", "https://adrz-26.vercel.app"),
         ("learn", "Learn", "https://github.com/adarzhpathade"))),

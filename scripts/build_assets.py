@@ -283,7 +283,6 @@ def contact_link(name, ink, num, word, at=5.9):
 
 
 # ---------------------------------------------------------------- data-driven panels
-BLUE, ORANGE, GREEN = "#2F5BFF", "#FF5A36", "#12A06B"
 DATA = json.loads((ROOT / "data" / "contributions.json").read_text(encoding="utf-8"))
 DAYS = [(date.fromisoformat(d["date"]), d["contributionCount"]) for d in DATA["days"]]
 MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
@@ -322,7 +321,7 @@ def activity(name, ink):
         col, row = idx // 7, idx % 7
         level = 0 if not c else min(1 + sum(c > k for k in cuts), 4)
         opacity = (.09, .35, .55, .78, 1)[level]
-        fill = ink if level == 0 else BLUE
+        fill = ink
         s.raw(f'<rect class="pop" x="{col * cell:.1f}" y="{top + row * cell:.1f}" width="{size:.1f}" height="{size:.1f}" rx="3" '
               f'fill="{fill}" fill-opacity="{opacity}"{delay(1.3 + col * .025)}/>')
     s.write(f"Contribution graph: {DATA['total']} contributions in the last year")
@@ -345,8 +344,8 @@ def monthly(name, ink):
         x = i * slot + (slot - 56) / 2
         hot = i == best
         s.raw(f'<rect class="grow" x="{x:.1f}" y="{base - bh:.1f}" width="56" height="{bh:.1f}" rx="3" '
-              f'fill="{BLUE if hot else ink}" fill-opacity="{1 if hot else .22}"{delay(2.7 + i * .06)}/>')
-        s.text(x + 28, base - bh - 12, f"{v:,}", "mono", 16, BLUE if hot else ink, anchor="middle", cls="rise",
+              f'fill="{ink}" fill-opacity="{1 if hot else .22}"{delay(2.7 + i * .06)}/>')
+        s.text(x + 28, base - bh - 12, f"{v:,}", "mono", 16, ink, anchor="middle", cls="rise",
                extra=('' if hot else ' fill-opacity=".6"') + delay(3.3 + i * .06))
         s.text(x + 28, base + 30, MONTHS[k[1] - 1], "mono", 16, ink, anchor="middle", tracking=1, cls="rise",
                extra=' fill-opacity=".5"' + delay(2.9 + i * .04))
@@ -375,32 +374,31 @@ def counter(s, x, y, final, size, fill, start, dur=1.4):
                       f' visibility="hidden">{v:,}{anim}</text>')
 
 
-def tile(name, num, label, color, value, caption, at):
-    h = 360
+def tile(name, num, label, ink, value, caption, at):
+    """Boxless like the rest of the page: a hairline rule, mono label, big light number, Eiko italic title."""
+    h = 320
     s = Svg(name, h + GAP, width=LINK_W)
-    s.raw(f'<rect width="{LINK_W}" height="{h}" rx="6" fill="{color}"/>')
-    s.raw(f'<circle class="ring" cx="{LINK_W}" cy="0" r="170" fill="none" stroke="#fff" stroke-width="2"{delay(at)}/>')
-    s.text(28, 52, f"({num})", "mono", LABEL, "#fff", tracking=1, cls="rise", extra=' fill-opacity=".7"' + delay(at))
-    s.text(LINK_W - 28, 52, "↗", "light", 34, "#fff", anchor="end", cls="rise", extra=delay(at))
-    counter(s, 28, 210, value, 132, "#fff", start=at + .4 + SHIFT)
-    s.text(28, 276, caption, "mono", 16, "#fff", tracking=1, cls="rise", extra=' fill-opacity=".75"' + delay(at + .6))
-    s.text(28, 330, label, "eiko", 54, "#fff", cls="rise", extra=delay(at + .5))
+    rule(s, 1, ink, x2=LINK_W - 28, at=at)
+    s.text(0, 44, f"({num})", "mono", LABEL, ink, tracking=1, cls="rise", extra=' fill-opacity=".5"' + delay(at))
+    s.text(LINK_W - 28, 46, "↗", "light", 34, ink, anchor="end", cls="rise", extra=delay(at))
+    counter(s, 0, 190, value, 132, ink, start=at + .4 + SHIFT)
+    s.text(0, 238, caption, "mono", 16, ink, tracking=1, cls="rise", extra=' fill-opacity=".5"' + delay(at + .6))
+    s.text(0, 300, label, "eiko", 58, ink, cls="rise", extra=delay(at + .5))
     s.write(f"{label}: {value:,} {caption.lower()}")
 
 
 def repo_cards(theme, ink):
-    langs = {"C++": "#F34B7D", "TypeScript": "#3178C6", "HTML": "#E34C26", "JavaScript": "#F1E05A", "Java": "#B07219"}
     for i, r in enumerate(DATA["repos"][:4]):
-        s = Svg(f"repo-{i + 1}-{theme}.svg", 270 + GAP, width=590)
-        s.raw(f'<rect x=".5" y=".5" width="589" height="269" rx="6" fill="none" stroke="{ink}" stroke-opacity=".22"/>')
+        s = Svg(f"repo-{i + 1}-{theme}.svg", 250 + GAP, width=590)
+        rule(s, 1, ink, x2=562, at=4.6 + i * .2)
         a = 4.6 + i * .2
-        s.text(28, 50, f"(0{i + 1})", "mono", LABEL, ink, tracking=1, cls="rise", extra=' fill-opacity=".5"' + delay(a))
-        s.text(562, 50, "↗", "light", 30, ink, anchor="end", cls="rise", extra=delay(a))
-        s.text(28, 110, r["name"], "eiko", 46, ink, cls="rise", extra=delay(a + .1))
+        s.text(0, 44, f"(0{i + 1})", "mono", LABEL, ink, tracking=1, cls="rise", extra=' fill-opacity=".5"' + delay(a))
+        s.text(562, 46, "↗", "light", 30, ink, anchor="end", cls="rise", extra=delay(a))
+        s.text(0, 112, r["name"], "eiko", 46, ink, cls="rise", extra=delay(a + .1))
         words, lines, cur = (r["description"] or "").encode("ascii", "ignore").decode().split(), [], ""
         for w in words:
             trial = (cur + " " + w).strip()
-            if measure(trial, "light", 22) > 534 and cur:
+            if measure(trial, "light", 22) > 540 and cur:
                 lines.append(cur)
                 cur = w
             else:
@@ -409,11 +407,10 @@ def repo_cards(theme, ink):
         for j, line in enumerate(lines[:3]):
             if j == 2 and len(lines) > 3:
                 line = line.rstrip(".,") + "..."
-            s.text(28, 152 + j * 30, line, "light", 22, ink, cls="rise", extra=' fill-opacity=".75"' + delay(a + .2 + j * .05))
+            s.text(0, 154 + j * 30, line, "light", 22, ink, cls="rise", extra=' fill-opacity=".75"' + delay(a + .2 + j * .05))
         lang = (r.get("primaryLanguage") or {}).get("name", "")
         if lang:
-            s.raw(f'<circle class="pop" cx="36" cy="245" r="6" fill="{langs.get(lang, BLUE)}"{delay(a + .4)}/>')
-            s.text(52, 251, lang.upper(), "mono", 16, ink, tracking=1, cls="rise", extra=delay(a + .4))
+            s.text(0, 244, lang.upper(), "mono", 16, ink, tracking=1, cls="rise", extra=' fill-opacity=".5"' + delay(a + .4))
         s.write(f"{r['name']}: {r['description']}")
 
 
@@ -425,9 +422,10 @@ def data_panels(theme, ink):
 
 def tiles():
     st = stats()
-    tile("tile-build.svg", "01", "Build", BLUE, st["total"], "CONTRIBUTIONS", 4.4)
-    tile("tile-motion.svg", "02", "Motion", ORANGE, st["active"], "ACTIVE DAYS", 4.6)
-    tile("tile-learn.svg", "03", "Learn", GREEN, st["longest"], "DAY BEST STREAK", 4.8)
+    for theme, ink in (("light", INK), ("dark", PAPER)):
+        tile(f"tile-build-{theme}.svg", "01", "Build", ink, st["total"], "CONTRIBUTIONS", 4.4)
+        tile(f"tile-motion-{theme}.svg", "02", "Motion", ink, st["active"], "ACTIVE DAYS", 4.6)
+        tile(f"tile-learn-{theme}.svg", "03", "Learn", ink, st["longest"], "DAY BEST STREAK", 4.8)
 
 
 def bust_readme_cache():
