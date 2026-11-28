@@ -8,14 +8,14 @@ repos = json.loads((ROOT / "data" / "contributions.json").read_text(encoding="ut
 
 
 def pic(name, alt, width="100%"):
-    """Both theme variants, tagged so GitHub's own stylesheet shows the one matching the viewer's GitHub theme.
+    """GitHub's documented theme switch: one <picture>, so only one variant can ever render.
 
-    <picture> + prefers-color-scheme follows the OS/browser setting and relies on GitHub's script to remap it
-    to the GitHub theme; that script misses on in-app navigation, so a dark GitHub theme on a light OS showed
-    the light images. The #gh-*-mode-only fragments are handled by plain CSS and always match the GitHub theme.
+    Don't use #gh-dark-mode-only / #gh-light-mode-only fragments: GitHub no longer hides those, and both
+    variants rendered on top of each other.
     """
-    return (f'<img src="./assets/{name}-dark.svg#gh-dark-mode-only" alt="{alt}" width="{width}">'
-            f'<img src="./assets/{name}-light.svg#gh-light-mode-only" alt="{alt}" width="{width}">')
+    return (f'<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/{name}-dark.svg">'
+            f'<source media="(prefers-color-scheme: light)" srcset="./assets/{name}-light.svg">'
+            f'<img src="./assets/{name}-light.svg" alt="{alt}" width="{width}"></picture>')
 
 
 def link(url, inner):
