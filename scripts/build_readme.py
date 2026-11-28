@@ -1,4 +1,5 @@
 """Writes README.md from the generated cards. Run after build_assets.py (the workflow does both)."""
+import hashlib
 import json
 from pathlib import Path
 
@@ -20,10 +21,6 @@ out = [
     pic("header", "ADARSH'26 - frontend developer, B.Tech CS & IT '28"),
     pic("activity", "GitHub contribution graph for the last year"),
     pic("monthly", "Contributions per month, with streaks and busiest day"),
-    "".join(link(u, pic(f"tile-{n}", a, "32.5%")) for n, a, u in (
-        ("build", "Build", "https://github.com/adarzhpathade?tab=repositories"),
-        ("motion", "Motion", "https://adrz-26.vercel.app"),
-        ("learn", "Learn", "https://github.com/adarzhpathade"))),
     "".join(link(r["url"], pic(f"repo-{i + 1}", r["name"], "49%")) for i, r in enumerate(repos)),
     pic("about", "About: I build interfaces that feel alive - responsive, accessible and quietly animated."),
     pic("toolkit", "Toolkit: Java, JavaScript, TypeScript, HTML, CSS, React, Next.js, Tailwind CSS, GSAP, Framer Motion, Three.js, Node.js, Express, PostgreSQL, MongoDB, Drizzle ORM, Supabase, Git, GitHub, VS Code, Figma, Postman, Vercel."),
@@ -34,5 +31,10 @@ out = [
         ("email", "Email", "mailto:adarzhpathade@gmail.com"),
         ("github", "GitHub", "https://github.com/adarzhpathade?tab=repositories"))),
 ]
-(ROOT / "README.md").write_text("\n\n".join(out) + "\n", encoding="utf-8")
+text = "\n\n".join(out) + "\n"
+# GitHub caches images by URL, so stamp every asset link with a hash of its content.
+for svg in (ROOT / "assets").glob("*.svg"):
+    digest = hashlib.sha1(svg.read_bytes()).hexdigest()[:8]
+    text = text.replace(f"assets/{svg.name}", f"assets/{svg.name}?v={digest}")
+(ROOT / "README.md").write_text(text, encoding="utf-8")
 print("README.md written")

@@ -453,6 +453,4 @@ if __name__ == "__main__":
         contact(f"contact-{theme}.svg", ink)
         for k, (num, word) in enumerate((("01", "LinkedIn"), ("02", "Email"), ("03", "GitHub"))):
             contact_link(f"contact-{word.lower()}-{theme}.svg", ink, num, word, at=5.9 + k * .2)
-    SHIFT = 0
-    tiles()
     bust_readme_cache()
