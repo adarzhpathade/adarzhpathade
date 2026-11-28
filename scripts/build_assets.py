@@ -6,8 +6,10 @@ Fonts default to the sibling portfolio project's src/fonts.
 import base64
 import hashlib
 import io
+import json
 import re
 import sys
+from datetime import date, timedelta
 from html import escape
 from pathlib import Path
 
@@ -118,13 +120,24 @@ ANIM_CSS = (
     "@keyframes draw{to{stroke-dashoffset:0}}"
     ".pulse{animation:pulse 2.4s ease-in-out infinite}"
     "@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}"
-    "@media (prefers-reduced-motion:reduce){.rise,.draw,.pulse{animation:none!important;opacity:1!important;"
-    "transform:none!important;stroke-dashoffset:0!important}}\n"
+    ".pop{opacity:0;transform-box:fill-box;transform-origin:center;animation:pop .5s cubic-bezier(.2,1.4,.4,1) forwards}"
+    "@keyframes pop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:scale(1)}}"
+    ".grow{transform-box:fill-box;transform-origin:bottom;transform:scaleY(0);animation:grow .9s cubic-bezier(.16,1,.3,1) forwards}"
+    "@keyframes grow{to{transform:scaleY(1)}}"
+    ".ring{transform-box:fill-box;transform-origin:center;animation:ring 3.2s ease-out infinite}"
+    "@keyframes ring{0%{opacity:.55;transform:scale(.3)}100%{opacity:0;transform:scale(1.6)}}"
+    ".fin{visibility:hidden}"
+    "@media (prefers-reduced-motion:reduce){.rise,.draw,.pulse,.pop,.grow,.ring{animation:none!important;opacity:1!important;"
+    "transform:none!important;stroke-dashoffset:0!important}.ring{opacity:0!important}.cnt{display:none!important}"
+    ".fin{visibility:visible!important}}\n"
 )
 
 
+SHIFT = 0.0  # seconds added to every delay; set per panel so the page plays top to bottom
+
+
 def delay(seconds):
-    return f' style="animation-delay:{seconds:.2f}s"'
+    return f' style="animation-delay:{seconds + SHIFT:.2f}s"'
 
 
 # Labels are sized for phones too: the panels scale down to ~30% of their width there.
@@ -174,7 +187,7 @@ def header(name, ink):
 
 def about(name, ink):
     s = Svg(name, 412 + GAP)
-    section_label(s, "01", "ABOUT", ink, at=1.0)
+    section_label(s, "04", "ABOUT", ink, at=1.0)
 
     words = [
         ("I", "light"), ("build", "light"), ("interfaces", "light"), ("that", "light"), ("feel", "eiko"),
@@ -226,7 +239,7 @@ def toolkit(name, ink):
 
     end = top + row_h * len(rows)
     s = Svg(name, end + GAP)
-    section_label(s, "02", "TOOLKIT", ink, at=3.2)
+    section_label(s, "05", "TOOLKIT", ink, at=3.2)
     for i, (label, items) in enumerate(rows):
         y = top + 56 + i * row_h
         s.text(left, y, label, "mono", 16, ink, tracking=1.5, cls="rise", extra=' fill-opacity=".55"' + delay(3.4 + i * .15))
@@ -244,7 +257,7 @@ def portfolio(name, ink):
     bottom = baseline + size * .42  # clears the italic p descender
 
     s = Svg(name, round(bottom + 46 + GAP))
-    section_label(s, "03", "PORTFOLIO", ink, right="ADRZ-26.VERCEL.APP", at=4.4)
+    section_label(s, "06", "PORTFOLIO", ink, right="ADRZ-26.VERCEL.APP", at=4.4)
     s.rich(0, baseline, [(t, f, f"{size * scale:.1f}") for t, f, scale in line], f"{size:.1f}", ink, at=4.6)
     rule(s, bottom, ink, at=5.0)
     s.text(0, bottom + 40, "CODE, AI, MOTION & VISUALS", "mono", LABEL, ink, tracking=1, cls="rise", extra=' fill-opacity=".5"' + delay(5.2))
@@ -254,7 +267,7 @@ def portfolio(name, ink):
 
 def contact(name, ink):
     s = Svg(name, RULE_Y + 2)
-    section_label(s, "04", "CONTACT", ink, right="SAY HELLO", at=5.6)
+    section_label(s, "07", "CONTACT", ink, right="SAY HELLO", at=5.6)
     s.write("Contact")
 
 
@@ -267,6 +280,154 @@ def contact_link(name, ink, num, word, at=5.9):
     s.text(0, 40, f"({num})", "mono", LABEL, ink, tracking=1, cls="rise", extra=' fill-opacity=".5"' + delay(at))
     s.rich(0, 118, [(word + " ", "light", 64), ("↗", "light", 52)], 64, ink, at=at + .1)
     s.write(f"{word} ↗")
+
+
+# ---------------------------------------------------------------- data-driven panels
+BLUE, ORANGE, GREEN = "#2F5BFF", "#FF5A36", "#12A06B"
+DATA = json.loads((ROOT / "data" / "contributions.json").read_text(encoding="utf-8"))
+DAYS = [(date.fromisoformat(d["date"]), d["contributionCount"]) for d in DATA["days"]]
+MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
+
+
+def stats():
+    counts = dict(DAYS)
+    active = sum(1 for c in counts.values() if c)
+    longest = run = 0
+    for _, c in DAYS:
+        run = run + 1 if c else 0
+        longest = max(longest, run)
+    cur, d = 0, DAYS[-1][0]
+    if not counts[d]:
+        d -= timedelta(days=1)  # today may simply not have a contribution yet
+    while counts.get(d):
+        cur, d = cur + 1, d - timedelta(days=1)
+    best_day = max(DAYS, key=lambda x: x[1])
+    return dict(total=DATA["total"], active=active, longest=longest, current=cur, best_day=best_day)
+
+
+def activity(name, ink):
+    """Contribution graph in the brand blue; squares pop in from left to right."""
+    first = DAYS[0][0]
+    row0 = (first.weekday() + 1) % 7
+    cols = (row0 + len(DAYS) + 6) // 7
+    cell = W / cols
+    size = cell * .78
+    top = RULE_Y + 36
+    nonzero = sorted(c for _, c in DAYS if c)
+    cuts = [nonzero[int(len(nonzero) * q)] for q in (.25, .5, .75)] if nonzero else [1, 2, 3]
+    s = Svg(name, round(top + cell * 7 + 40 + GAP))
+    section_label(s, "01", "ACTIVITY", ink, right=f"{DATA['total']:,} IN THE LAST YEAR", at=1.0)
+    for i, (d, c) in enumerate(DAYS):
+        idx = row0 + i
+        col, row = idx // 7, idx % 7
+        level = 0 if not c else min(1 + sum(c > k for k in cuts), 4)
+        opacity = (.09, .35, .55, .78, 1)[level]
+        fill = ink if level == 0 else BLUE
+        s.raw(f'<rect class="pop" x="{col * cell:.1f}" y="{top + row * cell:.1f}" width="{size:.1f}" height="{size:.1f}" rx="3" '
+              f'fill="{fill}" fill-opacity="{opacity}"{delay(1.3 + col * .025)}/>')
+    s.write(f"Contribution graph: {DATA['total']} contributions in the last year")
+
+
+def monthly(name, ink):
+    st = stats()
+    by = {}
+    for d, c in DAYS:
+        by[(d.year, d.month)] = by.get((d.year, d.month), 0) + c
+    keys = sorted(by)[-12:]
+    vals = [by[k] for k in keys]
+    best = vals.index(max(vals))
+    slot, chart_h, base = W / 12, 200, RULE_Y + 36 + 36 + 200
+    h = base + 46 + 70 + 70 + GAP
+    s = Svg(name, round(h))
+    section_label(s, "02", "MONTH BY MONTH", ink, right="CONTRIBUTIONS", at=2.4)
+    for i, (k, v) in enumerate(zip(keys, vals)):
+        bh = max(6, chart_h * v / max(vals))
+        x = i * slot + (slot - 56) / 2
+        hot = i == best
+        s.raw(f'<rect class="grow" x="{x:.1f}" y="{base - bh:.1f}" width="56" height="{bh:.1f}" rx="3" '
+              f'fill="{BLUE if hot else ink}" fill-opacity="{1 if hot else .22}"{delay(2.7 + i * .06)}/>')
+        s.text(x + 28, base - bh - 12, f"{v:,}", "mono", 16, BLUE if hot else ink, anchor="middle", cls="rise",
+               extra=('' if hot else ' fill-opacity=".6"') + delay(3.3 + i * .06))
+        s.text(x + 28, base + 30, MONTHS[k[1] - 1], "mono", 16, ink, anchor="middle", tracking=1, cls="rise",
+               extra=' fill-opacity=".5"' + delay(2.9 + i * .04))
+    rule(s, base + 46, ink, at=3.6)
+    bd, bc = st["best_day"]
+    meta = [("CURRENT STREAK", f"{st['current']} days"), ("LONGEST STREAK", f"{st['longest']} days"),
+            ("ACTIVE DAYS", f"{st['active']}"), ("BUSIEST DAY", f"{bc} on {MONTHS[bd.month - 1].title()} {bd.day}")]
+    for i, (k, v) in enumerate(meta):
+        s.text(i * W / 4, base + 90, k, "mono", 16, ink, tracking=1, cls="rise", extra=' fill-opacity=".5"' + delay(3.7 + i * .1))
+        s.text(i * W / 4, base + 128, v, "regular", 24, ink, cls="rise", extra=delay(3.8 + i * .1))
+    s.write(f"Monthly contributions; best month {MONTHS[keys[best][1] - 1].title()} with {vals[best]}. "
+            f"Current streak {st['current']} days, longest {st['longest']}, {st['active']} active days.")
+
+
+def counter(s, x, y, final, size, fill, start, dur=1.4):
+    """Counts up with SMIL: CSS cannot change text, so each frame is a text node switched on in turn."""
+    n = 18
+    for i in range(n):
+        v = round(final * (1 - (1 - (i + 1) / n) ** 3))
+        t0, dt = start + dur * i / n, dur / n
+        last = i == n - 1
+        s.used["light"].update(f"{v:,}")
+        anim = (f'<set attributeName="visibility" to="visible" begin="{t0:.2f}s" fill="freeze"/>' if last else
+                f'<set attributeName="visibility" to="visible" begin="{t0:.2f}s" dur="{dt:.2f}s"/>')
+        s.body.append(f'<text class="light {"fin" if last else "cnt"}" x="{x}" y="{y}" font-size="{size}" fill="{fill}"'
+                      f' visibility="hidden">{v:,}{anim}</text>')
+
+
+def tile(name, num, label, color, value, caption, at):
+    h = 360
+    s = Svg(name, h + GAP, width=LINK_W)
+    s.raw(f'<rect width="{LINK_W}" height="{h}" rx="6" fill="{color}"/>')
+    s.raw(f'<circle class="ring" cx="{LINK_W}" cy="0" r="170" fill="none" stroke="#fff" stroke-width="2"{delay(at)}/>')
+    s.text(28, 52, f"({num})", "mono", LABEL, "#fff", tracking=1, cls="rise", extra=' fill-opacity=".7"' + delay(at))
+    s.text(LINK_W - 28, 52, "↗", "light", 34, "#fff", anchor="end", cls="rise", extra=delay(at))
+    counter(s, 28, 210, value, 132, "#fff", start=at + .4 + SHIFT)
+    s.text(28, 276, caption, "mono", 16, "#fff", tracking=1, cls="rise", extra=' fill-opacity=".75"' + delay(at + .6))
+    s.text(28, 330, label, "eiko", 54, "#fff", cls="rise", extra=delay(at + .5))
+    s.write(f"{label}: {value:,} {caption.lower()}")
+
+
+def repo_cards(theme, ink):
+    langs = {"C++": "#F34B7D", "TypeScript": "#3178C6", "HTML": "#E34C26", "JavaScript": "#F1E05A", "Java": "#B07219"}
+    for i, r in enumerate(DATA["repos"][:4]):
+        s = Svg(f"repo-{i + 1}-{theme}.svg", 270 + GAP, width=590)
+        s.raw(f'<rect x=".5" y=".5" width="589" height="269" rx="6" fill="none" stroke="{ink}" stroke-opacity=".22"/>')
+        a = 4.6 + i * .2
+        s.text(28, 50, f"(0{i + 1})", "mono", LABEL, ink, tracking=1, cls="rise", extra=' fill-opacity=".5"' + delay(a))
+        s.text(562, 50, "↗", "light", 30, ink, anchor="end", cls="rise", extra=delay(a))
+        s.text(28, 110, r["name"], "eiko", 46, ink, cls="rise", extra=delay(a + .1))
+        words, lines, cur = (r["description"] or "").encode("ascii", "ignore").decode().split(), [], ""
+        for w in words:
+            trial = (cur + " " + w).strip()
+            if measure(trial, "light", 22) > 534 and cur:
+                lines.append(cur)
+                cur = w
+            else:
+                cur = trial
+        lines.append(cur)
+        for j, line in enumerate(lines[:3]):
+            if j == 2 and len(lines) > 3:
+                line = line.rstrip(".,") + "..."
+            s.text(28, 152 + j * 30, line, "light", 22, ink, cls="rise", extra=' fill-opacity=".75"' + delay(a + .2 + j * .05))
+        lang = (r.get("primaryLanguage") or {}).get("name", "")
+        if lang:
+            s.raw(f'<circle class="pop" cx="36" cy="245" r="6" fill="{langs.get(lang, BLUE)}"{delay(a + .4)}/>')
+            s.text(52, 251, lang.upper(), "mono", 16, ink, tracking=1, cls="rise", extra=delay(a + .4))
+        s.write(f"{r['name']}: {r['description']}")
+
+
+def data_panels(theme, ink):
+    activity(f"activity-{theme}.svg", ink)
+    monthly(f"monthly-{theme}.svg", ink)
+    repo_cards(theme, ink)
+
+
+def tiles():
+    st = stats()
+    tile("tile-build.svg", "01", "Build", BLUE, st["total"], "CONTRIBUTIONS", 4.4)
+    tile("tile-motion.svg", "02", "Motion", ORANGE, st["active"], "ACTIVE DAYS", 4.6)
+    tile("tile-learn.svg", "03", "Learn", GREEN, st["longest"], "DAY BEST STREAK", 4.8)
 
 
 def bust_readme_cache():
@@ -282,11 +443,18 @@ def bust_readme_cache():
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     for theme, ink in (("light", INK), ("dark", PAPER)):
+        SHIFT = 0
         header(f"header-{theme}.svg", ink)
+        data_panels(theme, ink)
+        SHIFT = 5.0
         about(f"about-{theme}.svg", ink)
+        SHIFT = 4.6
         toolkit(f"toolkit-{theme}.svg", ink)
+        SHIFT = 3.8
         portfolio(f"portfolio-{theme}.svg", ink)
         contact(f"contact-{theme}.svg", ink)
         for k, (num, word) in enumerate((("01", "LinkedIn"), ("02", "Email"), ("03", "GitHub"))):
             contact_link(f"contact-{word.lower()}-{theme}.svg", ink, num, word, at=5.9 + k * .2)
+    SHIFT = 0
+    tiles()
     bust_readme_cache()
