@@ -30,7 +30,7 @@ out = [
     pic("toolkit","Toolkit: Java, JavaScript, TypeScript, HTML, CSS, React, Next.js, Tailwind CSS, GSAP, Framer Motion, Three.js, Node.js, Express, PostgreSQL, MongoDB, Drizzle ORM, Supabase, Git, GitHub, VS Code, Figma, Postman, Vercel."),
     pic("activity", "GitHub contribution graph for the last year"),
     pic("monthly", "Contributions per month, with streaks and busiest day"),
-    link("https://adrz-26.vercel.app", pic("portfolio", "Visit my portfolio - adrz-26.vercel.app")),
+    link("https://adarzh.tech", pic("portfolio", "Visit my portfolio - adarzh.tech")),
     pic("contact", "Contact"),
     "".join(link(u, pic(f"contact-{n}", a, "32.5%")) for n, a, u in (
         ("linkedin", "LinkedIn", "https://www.linkedin.com/in/adarzhpathade/"),

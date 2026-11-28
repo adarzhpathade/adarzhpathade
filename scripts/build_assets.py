@@ -282,12 +282,12 @@ def portfolio(name, ink):
     bottom = baseline + size * .42  # clears the italic p descender
 
     s = Svg(name, round(bottom + 46 + GAP))
-    section_label(s, "06", "PORTFOLIO", ink, right="ADRZ-26.VERCEL.APP", at=4.4)
+    section_label(s, "06", "PORTFOLIO", ink, right="ADARZH.TECH", at=4.4)
     s.rich(0, baseline, [(t, f, f"{size * scale:.1f}") for t, f, scale in line], f"{size:.1f}", ink, at=4.6)
     rule(s, bottom, ink, at=5.0)
     s.text(0, bottom + 40, "CODE, AI, MOTION & VISUALS", "mono", LABEL, ink, tracking=1, cls="rise", extra=' fill-opacity=".5"' + delay(5.2))
     s.text(W, bottom + 40, "(CLICK TO OPEN ↗)", "mono", LABEL, ink, anchor="end", tracking=1, cls="pulse")
-    s.write("Visit my portfolio — adrz-26.vercel.app")
+    s.write("Visit my portfolio — adarzh.tech")
 
 
 def contact(name, ink):
