@@ -111,38 +111,38 @@ class Svg:
 
 RISE_CSS = ""  # kept for call sites; the shared ANIM_CSS below now covers every panel
 
-# Shared keyframes, staggered with per-element delays so the page plays top to bottom:
-# header -> about -> toolkit -> portfolio -> contact. Everything is off under prefers-reduced-motion.
+# Shared keyframes, staggered with per-element delays so the page plays top to bottom.
+# Everything is off under prefers-reduced-motion.
 ANIM_CSS = (
-    ".rise{opacity:0;transform-box:fill-box;animation:rise 1.1s cubic-bezier(.16,1,.3,1) forwards}"
+    ".rise{opacity:0;transform-box:fill-box;animation:rise .7s cubic-bezier(.16,1,.3,1) forwards}"
     "@keyframes rise{from{opacity:0;transform:translateY(40%)}to{opacity:1;transform:translateY(0)}}"
-    ".draw{stroke-dasharray:1200;stroke-dashoffset:1200;animation:draw 1.4s cubic-bezier(.16,1,.3,1) forwards}"
+    ".draw{stroke-dasharray:1200;stroke-dashoffset:1200;animation:draw .9s cubic-bezier(.16,1,.3,1) forwards}"
     "@keyframes draw{to{stroke-dashoffset:0}}"
     ".pulse{animation:pulse 2.4s ease-in-out infinite}"
     "@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}"
-    ".pop{opacity:0;transform-box:fill-box;transform-origin:center;animation:pop .5s cubic-bezier(.2,1.4,.4,1) forwards}"
+    ".pop{opacity:0;transform-box:fill-box;transform-origin:center;animation:pop .4s cubic-bezier(.2,1.4,.4,1) forwards}"
     "@keyframes pop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:scale(1)}}"
-    ".grow{transform-box:fill-box;transform-origin:bottom;transform:scaleY(0);animation:grow .9s cubic-bezier(.16,1,.3,1) forwards}"
+    ".grow{transform-box:fill-box;transform-origin:bottom;transform:scaleY(0);animation:grow .6s cubic-bezier(.16,1,.3,1) forwards}"
     "@keyframes grow{to{transform:scaleY(1)}}"
-    ".ring{transform-box:fill-box;transform-origin:center;animation:ring 3.2s ease-out infinite}"
-    "@keyframes ring{0%{opacity:.55;transform:scale(.3)}100%{opacity:0;transform:scale(1.6)}}"
-    ".fin{visibility:hidden}"
-    "@media (prefers-reduced-motion:reduce){.rise,.draw,.pulse,.pop,.grow,.ring{animation:none!important;opacity:1!important;"
-    "transform:none!important;stroke-dashoffset:0!important}.ring{opacity:0!important}.cnt{display:none!important}"
-    ".fin{visibility:visible!important}}\n"
+    "@media (prefers-reduced-motion:reduce){.rise,.draw,.pulse,.pop,.grow{animation:none!important;opacity:1!important;"
+    "transform:none!important;stroke-dashoffset:0!important}}\n"
 )
 
 
 SHIFT = 0.0  # seconds added to every delay; set per panel by schedule() so the page plays top to bottom
-SEEN = []  # every unshifted delay used while rendering, so schedule() can measure a panel's span
+SEEN = []  # every scaled, unshifted delay used while rendering, so schedule() can measure a panel's span
+# Panels write their staggers on a relaxed scale; this compresses all of them at once.
+# The whole page reveals in about 5 seconds.
+SPEED = .45
 
 
 def delay(seconds):
+    seconds *= SPEED
     SEEN.append(seconds)
     return f' style="animation-delay:{seconds + SHIFT:.2f}s"'
 
 
-STEP = .3  # pause between the last reveal of one section and the first of the next
+STEP = .12  # pause between the last reveal of one section and the first of the next
 
 
 def schedule(sections):
