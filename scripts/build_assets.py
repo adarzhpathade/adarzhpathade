@@ -187,7 +187,7 @@ def header(name, ink):
 
 def about(name, ink):
     s = Svg(name, 412 + GAP)
-    section_label(s, "04", "ABOUT", ink, at=1.0)
+    section_label(s, "01", "ABOUT", ink, at=1.0)
 
     words = [
         ("I", "light"), ("build", "light"), ("interfaces", "light"), ("that", "light"), ("feel", "eiko"),
@@ -239,7 +239,7 @@ def toolkit(name, ink):
 
     end = top + row_h * len(rows)
     s = Svg(name, end + GAP)
-    section_label(s, "05", "TOOLKIT", ink, at=3.2)
+    section_label(s, "03", "TOOLKIT", ink, at=3.2)
     for i, (label, items) in enumerate(rows):
         y = top + 56 + i * row_h
         s.text(left, y, label, "mono", 16, ink, tracking=1.5, cls="rise", extra=' fill-opacity=".55"' + delay(3.4 + i * .15))
@@ -305,7 +305,7 @@ def stats():
 
 
 def activity(name, ink):
-    """Contribution graph in the brand blue; squares pop in from left to right."""
+    """Contribution graph in ink opacities; squares pop in from left to right."""
     first = DAYS[0][0]
     row0 = (first.weekday() + 1) % 7
     cols = (row0 + len(DAYS) + 6) // 7
@@ -314,8 +314,9 @@ def activity(name, ink):
     top = RULE_Y + 36
     nonzero = sorted(c for _, c in DAYS if c)
     cuts = [nonzero[int(len(nonzero) * q)] for q in (.25, .5, .75)] if nonzero else [1, 2, 3]
-    s = Svg(name, round(top + cell * 7 + 40 + GAP))
-    section_label(s, "01", "ACTIVITY", ink, right=f"{DATA['total']:,} IN THE LAST YEAR", at=1.0)
+    # The last row's squares end (cell - size) short of 7 cells; GAP alone sets the space below, like every panel.
+    s = Svg(name, round(top + cell * 6 + size + GAP))
+    section_label(s, "04", "ACTIVITY", ink, right=f"{DATA['total']:,} IN THE LAST YEAR", at=1.0)
     for i, (d, c) in enumerate(DAYS):
         idx = row0 + i
         col, row = idx // 7, idx % 7
@@ -336,9 +337,9 @@ def monthly(name, ink):
     vals = [by[k] for k in keys]
     best = vals.index(max(vals))
     slot, chart_h, base = W / 12, 200, RULE_Y + 36 + 36 + 200
-    h = base + 46 + 70 + 70 + GAP
+    h = base + 132 + GAP  # stats values sit at base + 128
     s = Svg(name, round(h))
-    section_label(s, "02", "MONTH BY MONTH", ink, right="CONTRIBUTIONS", at=2.4)
+    section_label(s, "05", "MONTH BY MONTH", ink, right="CONTRIBUTIONS", at=2.4)
     for i, (k, v) in enumerate(zip(keys, vals)):
         bh = max(6, chart_h * v / max(vals))
         x = i * slot + (slot - 56) / 2
@@ -360,72 +361,50 @@ def monthly(name, ink):
             f"Current streak {st['current']} days, longest {st['longest']}, {st['active']} active days.")
 
 
-def counter(s, x, y, final, size, fill, start, dur=1.4):
-    """Counts up with SMIL: CSS cannot change text, so each frame is a text node switched on in turn."""
-    n = 18
-    for i in range(n):
-        v = round(final * (1 - (1 - (i + 1) / n) ** 3))
-        t0, dt = start + dur * i / n, dur / n
-        last = i == n - 1
-        s.used["light"].update(f"{v:,}")
-        anim = (f'<set attributeName="visibility" to="visible" begin="{t0:.2f}s" fill="freeze"/>' if last else
-                f'<set attributeName="visibility" to="visible" begin="{t0:.2f}s" dur="{dt:.2f}s"/>')
-        s.body.append(f'<text class="light {"fin" if last else "cnt"}" x="{x}" y="{y}" font-size="{size}" fill="{fill}"'
-                      f' visibility="hidden">{v:,}{anim}</text>')
+def work(name, ink):
+    """Section label for the repo cards, which the README lays out two per row beneath it."""
+    s = Svg(name, RULE_Y + 30)
+    section_label(s, "02", "WORK", ink, right="SELECTED REPOSITORIES", at=0)
+    s.write("Work")
 
 
-def tile(name, num, label, ink, value, caption, at):
-    """Boxless like the rest of the page: a hairline rule, mono label, big light number, Eiko italic title."""
-    h = 320
-    s = Svg(name, h + GAP, width=LINK_W)
-    rule(s, 1, ink, x2=LINK_W - 28, at=at)
-    s.text(0, 44, f"({num})", "mono", LABEL, ink, tracking=1, cls="rise", extra=' fill-opacity=".5"' + delay(at))
-    s.text(LINK_W - 28, 46, "↗", "light", 34, ink, anchor="end", cls="rise", extra=delay(at))
-    counter(s, 0, 190, value, 132, ink, start=at + .4 + SHIFT)
-    s.text(0, 238, caption, "mono", 16, ink, tracking=1, cls="rise", extra=' fill-opacity=".5"' + delay(at + .6))
-    s.text(0, 300, label, "eiko", 58, ink, cls="rise", extra=delay(at + .5))
-    s.write(f"{label}: {value:,} {caption.lower()}")
+def wrap(text, width=540, size=22, max_lines=3):
+    words, lines, cur = (text or "").encode("ascii", "ignore").decode().split(), [], ""
+    for w in words:
+        trial = (cur + " " + w).strip()
+        if measure(trial, "light", size) > width and cur:
+            lines.append(cur)
+            cur = w
+        else:
+            cur = trial
+    lines.append(cur)
+    return lines if len(lines) <= max_lines else lines[:max_lines - 1] + [lines[max_lines - 1].rstrip(".,") + "..."]
 
 
 def repo_cards(theme, ink):
-    for i, r in enumerate(DATA["repos"][:4]):
-        s = Svg(f"repo-{i + 1}-{theme}.svg", 250 + GAP, width=590)
-        rule(s, 1, ink, x2=562, at=4.6 + i * .2)
-        a = 4.6 + i * .2
-        s.text(0, 44, f"(0{i + 1})", "mono", LABEL, ink, tracking=1, cls="rise", extra=' fill-opacity=".5"' + delay(a))
-        s.text(562, 46, "↗", "light", 30, ink, anchor="end", cls="rise", extra=delay(a))
-        s.text(0, 112, r["name"], "eiko", 46, ink, cls="rise", extra=delay(a + .1))
-        words, lines, cur = (r["description"] or "").encode("ascii", "ignore").decode().split(), [], ""
-        for w in words:
-            trial = (cur + " " + w).strip()
-            if measure(trial, "light", 22) > 540 and cur:
-                lines.append(cur)
-                cur = w
-            else:
-                cur = trial
-        lines.append(cur)
-        for j, line in enumerate(lines[:3]):
-            if j == 2 and len(lines) > 3:
-                line = line.rstrip(".,") + "..."
-            s.text(0, 154 + j * 30, line, "light", 22, ink, cls="rise", extra=' fill-opacity=".75"' + delay(a + .2 + j * .05))
+    repos = DATA["repos"][:4]
+    wrapped = [wrap(r["description"]) for r in repos]
+    for i, r in enumerate(repos):
+        # Both cards in a row share the height of the taller one, so the row lines up and the next row
+        # starts GAP below the longest description rather than below a fixed box.
+        row = wrapped[i - i % 2:i - i % 2 + 2]
+        height = 154 + (max(len(l) for l in row) - 1) * 30 + 40
+        # Each card is exactly half the page (README width 50%), so a 40px gutter is split between the two columns:
+        # the left card's content ends 20px early and the right card's starts 20px in.
+        s = Svg(f"repo-{i + 1}-{theme}.svg", height + 4 + GAP, width=600)
+        x0, x1 = (0, 580) if i % 2 == 0 else (20, 600)
+        a = .2 + i * .15
+        s.text(x0, 44, f"(0{i + 1})", "mono", LABEL, ink, tracking=1, cls="rise", extra=' fill-opacity=".5"' + delay(a))
+        s.text(x1, 46, "↗", "light", 30, ink, anchor="end", cls="rise", extra=delay(a))
+        s.text(x0, 112, r["name"], "eiko", 46, ink, cls="rise", extra=delay(a + .1))
+        lines = wrapped[i]
+        for j, line in enumerate(lines):
+            s.text(x0, 154 + j * 30, line, "light", 22, ink, cls="rise", extra=' fill-opacity=".75"' + delay(a + .2 + j * .05))
         lang = (r.get("primaryLanguage") or {}).get("name", "")
-        if lang:
-            s.text(0, 244, lang.upper(), "mono", 16, ink, tracking=1, cls="rise", extra=' fill-opacity=".5"' + delay(a + .4))
+        if lang:  # sits a fixed step under the description, not pinned to the card's bottom
+            y = 154 + (len(lines) - 1) * 30 + 40
+            s.text(x0, y, lang.upper(), "mono", 16, ink, tracking=1, cls="rise", extra=' fill-opacity=".5"' + delay(a + .4))
         s.write(f"{r['name']}: {r['description']}")
-
-
-def data_panels(theme, ink):
-    activity(f"activity-{theme}.svg", ink)
-    monthly(f"monthly-{theme}.svg", ink)
-    repo_cards(theme, ink)
-
-
-def tiles():
-    st = stats()
-    for theme, ink in (("light", INK), ("dark", PAPER)):
-        tile(f"tile-build-{theme}.svg", "01", "Build", ink, st["total"], "CONTRIBUTIONS", 4.4)
-        tile(f"tile-motion-{theme}.svg", "02", "Motion", ink, st["active"], "ACTIVE DAYS", 4.6)
-        tile(f"tile-learn-{theme}.svg", "03", "Learn", ink, st["longest"], "DAY BEST STREAK", 4.8)
 
 
 def bust_readme_cache():
@@ -441,16 +420,24 @@ def bust_readme_cache():
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     for theme, ink in (("light", INK), ("dark", PAPER)):
+        # Page order: header, about, work, toolkit, activity, monthly, portfolio, contact.
+        # Each panel keeps its own internal timing; SHIFT moves it into its slot so the page plays top to bottom.
         SHIFT = 0
         header(f"header-{theme}.svg", ink)
-        data_panels(theme, ink)
-        SHIFT = 5.0
-        about(f"about-{theme}.svg", ink)
-        SHIFT = 4.6
-        toolkit(f"toolkit-{theme}.svg", ink)
+        about(f"about-{theme}.svg", ink)          # starts 1.0s
+        SHIFT = 3.0
+        work(f"work-{theme}.svg", ink)            # starts 3.0s
+        repo_cards(theme, ink)
+        SHIFT = .8
+        toolkit(f"toolkit-{theme}.svg", ink)      # starts 4.0s
+        SHIFT = 4.0
+        activity(f"activity-{theme}.svg", ink)    # starts 5.0s
         SHIFT = 3.8
-        portfolio(f"portfolio-{theme}.svg", ink)
-        contact(f"contact-{theme}.svg", ink)
+        monthly(f"monthly-{theme}.svg", ink)      # starts 6.2s
+        SHIFT = 3.6
+        portfolio(f"portfolio-{theme}.svg", ink)  # starts 8.0s
+        SHIFT = 3.2
+        contact(f"contact-{theme}.svg", ink)      # starts 8.8s
         for k, (num, word) in enumerate((("01", "LinkedIn"), ("02", "Email"), ("03", "GitHub"))):
             contact_link(f"contact-{word.lower()}-{theme}.svg", ink, num, word, at=5.9 + k * .2)
     bust_readme_cache()

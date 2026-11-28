@@ -19,11 +19,12 @@ def link(url, inner):
 
 out = [
     pic("header", "ADARSH'26 - frontend developer, B.Tech CS & IT '28"),
+    pic("about", "About: I build interfaces that feel alive - responsive, accessible and quietly animated."),
+    pic("work", "Work"),
+    "".join(link(r["url"], pic(f"repo-{i + 1}", r["name"], "50%")) for i, r in enumerate(repos)),
+    pic("toolkit","Toolkit: Java, JavaScript, TypeScript, HTML, CSS, React, Next.js, Tailwind CSS, GSAP, Framer Motion, Three.js, Node.js, Express, PostgreSQL, MongoDB, Drizzle ORM, Supabase, Git, GitHub, VS Code, Figma, Postman, Vercel."),
     pic("activity", "GitHub contribution graph for the last year"),
     pic("monthly", "Contributions per month, with streaks and busiest day"),
-    "".join(link(r["url"], pic(f"repo-{i + 1}", r["name"], "49%")) for i, r in enumerate(repos)),
-    pic("about", "About: I build interfaces that feel alive - responsive, accessible and quietly animated."),
-    pic("toolkit", "Toolkit: Java, JavaScript, TypeScript, HTML, CSS, React, Next.js, Tailwind CSS, GSAP, Framer Motion, Three.js, Node.js, Express, PostgreSQL, MongoDB, Drizzle ORM, Supabase, Git, GitHub, VS Code, Figma, Postman, Vercel."),
     link("https://adrz-26.vercel.app", pic("portfolio", "Visit my portfolio - adrz-26.vercel.app")),
     pic("contact", "Contact"),
     "".join(link(u, pic(f"contact-{n}", a, "32.5%")) for n, a, u in (
