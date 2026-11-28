@@ -364,7 +364,7 @@ def portfolio(name, ink):
     """Whole image is the link to the portfolio."""
     top, ah = 96, 190
     s = Svg(name, top + ah + 56 + GAP)
-    bar(s, ink, 0, "04", "PORTFOLIO", "ADRZ-26.VERCEL.APP")
+    bar(s, ink, 0, "04", "PORTFOLIO", "ADARZH.TECH")
     tw = 780
     line = [("VISIT MY ", "light", 1), ("portfolio", "eiko", 1.08), (" ↗", "light", 1)]
     size = tw / sum(measure(t, f, sc) for t, f, sc in line)
@@ -374,7 +374,7 @@ def portfolio(name, ink):
     rx = 880
     picture(s, ink, "rocks", rx, top, W - rx, ah)
     mono(s, rx, top + ah + 26, "FIG. 04 / DRIFT", ink, size=12, dim=True)
-    s.write("Visit my portfolio — adrz-26.vercel.app")
+    s.write("Visit my portfolio — adarzh.tech")
 
 
 def contact(name, ink):

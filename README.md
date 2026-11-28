@@ -19,11 +19,11 @@
 </picture>
 
 
-<a href="https://adrz-26.vercel.app">
+<a href="https://adarzh.tech">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/portfolio-dark.svg?v=665bec88">
-  <source media="(prefers-color-scheme: light)" srcset="./assets/portfolio-light.svg?v=e9fdf5fd">
-  <img src="./assets/portfolio-light.svg?v=e9fdf5fd" alt="Visit my portfolio — adrz-26.vercel.app" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/portfolio-dark.svg?v=804e1a75">
+  <source media="(prefers-color-scheme: light)" srcset="./assets/portfolio-light.svg?v=d06ac215">
+  <img src="./assets/portfolio-light.svg?v=d06ac215" alt="Visit my portfolio — adarzh.tech" width="100%">
 </picture>
 </a>
 
