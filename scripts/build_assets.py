@@ -63,13 +63,14 @@ class Svg:
             f' text-anchor="{anchor}" letter-spacing="{tracking}" xml:space="preserve"{extra}>{escape(s)}</text>'
         )
 
-    def rich(self, x, y, segments, size, fill):
+    def rich(self, x, y, segments, size, fill, at=None):
         """One text line with inline font changes, so the browser does the spacing. segments: [(text, font, size)]."""
         spans = []
         for t, font, fs in segments:
             self.used[font].update(t)
             spans.append(f'<tspan class="{font}" font-size="{fs}">{escape(t)}</tspan>')
-        self.body.append(f'<text x="{x:.1f}" y="{y:.1f}" fill="{fill}" font-size="{size}" xml:space="preserve">{"".join(spans)}</text>')
+        anim = f' class="rise"{delay(at)}' if at is not None else ""
+        self.body.append(f'<text x="{x:.1f}" y="{y:.1f}" fill="{fill}" font-size="{size}"{anim} xml:space="preserve">{"".join(spans)}</text>')
 
     def raw(self, markup):
         self.body.append(markup)
@@ -98,7 +99,7 @@ class Svg:
     def write(self, label):
         svg = (
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.w}" height="{self.h}" viewBox="0 0 {self.w} {self.h}" role="img" aria-label="{escape(label)}">\n'
-            f"<style>\n{self.font_faces()}\n{''.join(self.css)}\n</style>\n"
+            f"<style>\n{self.font_faces()}\n{ANIM_CSS}{''.join(self.css)}\n</style>\n"
             + "\n".join(self.body)
             + "\n</svg>\n"
         )
@@ -106,10 +107,24 @@ class Svg:
         print(f"{self.name}: {len(svg) / 1024:.0f} KB")
 
 
-RISE_CSS = (
+RISE_CSS = ""  # kept for call sites; the shared ANIM_CSS below now covers every panel
+
+# Shared keyframes, staggered with per-element delays so the page plays top to bottom:
+# header -> about -> toolkit -> portfolio -> contact. Everything is off under prefers-reduced-motion.
+ANIM_CSS = (
     ".rise{opacity:0;transform-box:fill-box;animation:rise 1.1s cubic-bezier(.16,1,.3,1) forwards}"
     "@keyframes rise{from{opacity:0;transform:translateY(40%)}to{opacity:1;transform:translateY(0)}}"
+    ".draw{stroke-dasharray:1200;stroke-dashoffset:1200;animation:draw 1.4s cubic-bezier(.16,1,.3,1) forwards}"
+    "@keyframes draw{to{stroke-dashoffset:0}}"
+    ".pulse{animation:pulse 2.4s ease-in-out infinite}"
+    "@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}"
+    "@media (prefers-reduced-motion:reduce){.rise,.draw,.pulse{animation:none!important;opacity:1!important;"
+    "transform:none!important;stroke-dashoffset:0!important}}\n"
 )
+
+
+def delay(seconds):
+    return f' style="animation-delay:{seconds:.2f}s"'
 
 
 # Labels are sized for phones too: the panels scale down to ~30% of their width there.
@@ -119,24 +134,25 @@ RULE_Y = 58
 GAP = 64
 
 
-def rule(s, y, ink, x2=W):
-    s.raw(f'<line x1="0" y1="{y:.0f}" x2="{x2}" y2="{y:.0f}" stroke="{ink}" stroke-opacity=".2"/>')
+def rule(s, y, ink, x2=W, at=0.0):
+    s.raw(f'<line class="draw" x1="0" y1="{y:.0f}" x2="{x2}" y2="{y:.0f}" stroke="{ink}" stroke-opacity=".2"{delay(at)}/>')
 
 
-def section_label(s, num, title, ink, right=None):
-    s.text(0, 30, f"({num})", "mono", LABEL, ink, tracking=1, extra=' fill-opacity=".5"')
-    s.text(measure(f"({num}) ", "mono", LABEL, 1), 30, f"— {title}", "mono", LABEL, ink, tracking=1)
+def section_label(s, num, title, ink, right=None, at=0.0):
+    d = delay(at)
+    s.text(0, 30, f"({num})", "mono", LABEL, ink, tracking=1, cls="rise", extra=' fill-opacity=".5"' + d)
+    s.text(measure(f"({num}) ", "mono", LABEL, 1), 30, f"— {title}", "mono", LABEL, ink, tracking=1, cls="rise", extra=d)
     if right:
-        s.text(W, 30, right, "mono", LABEL, ink, anchor="end", tracking=1, extra=' fill-opacity=".5"')
-    rule(s, RULE_Y, ink)
+        s.text(W, 30, right, "mono", LABEL, ink, anchor="end", tracking=1, cls="rise", extra=' fill-opacity=".5"' + d)
+    rule(s, RULE_Y, ink, at=at)
 
 
 def header(name, ink):
     """Transparent header; one file per GitHub theme so the ink matches the page."""
     s = Svg(name, 384 + GAP)
     s.css.append(RISE_CSS)
-    s.text(0, 30, "(PORTFOLIO '26)", "mono", LABEL, ink, tracking=1)
-    s.text(W, 30, "(B.TECH CS & IT '28)", "mono", LABEL, ink, anchor="end", tracking=1)
+    s.text(0, 30, "(PORTFOLIO '26)", "mono", LABEL, ink, tracking=1, cls="rise", extra=delay(0))
+    s.text(W, 30, "(B.TECH CS & IT '28)", "mono", LABEL, ink, anchor="end", tracking=1, cls="rise", extra=delay(0.1))
     rule(s, RULE_Y, ink)
 
     letters = [(ch, "light") for ch in "ADARSH"] + [(ch, "eiko") for ch in "'26"]
@@ -152,13 +168,13 @@ def header(name, ink):
     tagline = [("FRONTEND — ", "regular"), ("Developer", "eiko")]
     tsize = 36
     x = (W - sum(measure(t, f, tsize) for t, f in tagline)) / 2
-    s.rich(x, 378, [(t, f, tsize + (4 if f == "eiko" else 0)) for t, f in tagline], tsize, ink)
+    s.rich(x, 378, [(t, f, tsize + (4 if f == "eiko" else 0)) for t, f in tagline], tsize, ink, at=.9)
     s.write("ADARSH'26 — frontend developer, B.Tech CS & IT '28")
 
 
 def about(name, ink):
     s = Svg(name, 412 + GAP)
-    section_label(s, "01", "ABOUT", ink)
+    section_label(s, "01", "ABOUT", ink, at=1.0)
 
     words = [
         ("I", "light"), ("build", "light"), ("interfaces", "light"), ("that", "light"), ("feel", "eiko"),
@@ -170,15 +186,15 @@ def about(name, ink):
     ]
     size, lh, left = 42, 54, 300
     x, y = left, 132
-    for word, font in words:
+    for n, (word, font) in enumerate(words):
         fs = size + (4 if font == "eiko" else 0)
         w = measure(word, font, fs)
         if x + w > W:
             x, y = left, y + lh
-        s.text(x, y, word, font, fs, ink)
+        s.text(x, y, word, font, fs, ink, cls="rise", extra=delay(1.2 + n * .05))
         x += w + measure(" ", "light", size)
 
-    rule(s, 330, ink)
+    rule(s, 330, ink, at=2.6)
     meta = [
         ("ROLE", "Frontend Developer"),
         ("EDUCATION", "B.Tech CS & IT, 2024—28"),
@@ -187,8 +203,8 @@ def about(name, ink):
     ]
     col = W / 4
     for i, (k, v) in enumerate(meta):
-        s.text(i * col, 372, k, "mono", 16, ink, tracking=1, extra=' fill-opacity=".5"')
-        s.text(i * col, 410, v, "regular", 24, ink)
+        s.text(i * col, 372, k, "mono", 16, ink, tracking=1, cls="rise", extra=' fill-opacity=".5"' + delay(2.7 + i * .1))
+        s.text(i * col, 410, v, "regular", 24, ink, cls="rise", extra=delay(2.8 + i * .1))
     s.write("About: I build interfaces that feel alive — responsive, accessible and quietly animated. "
             "Right now I'm growing into full-stack architecture while sharpening my problem solving with DSA in Java.")
 
@@ -210,12 +226,12 @@ def toolkit(name, ink):
 
     end = top + row_h * len(rows)
     s = Svg(name, end + GAP)
-    section_label(s, "02", "TOOLKIT", ink)
+    section_label(s, "02", "TOOLKIT", ink, at=3.2)
     for i, (label, items) in enumerate(rows):
         y = top + 56 + i * row_h
-        s.text(left, y, label, "mono", 16, ink, tracking=1.5, extra=' fill-opacity=".55"')
+        s.text(left, y, label, "mono", 16, ink, tracking=1.5, cls="rise", extra=' fill-opacity=".55"' + delay(3.4 + i * .15))
         s.rich(left, y + 46, [(t, font, f"{size + (3 if font == 'eiko' else 0):.1f}") for t, font in line(items)],
-               f"{size:.1f}", ink)
+               f"{size:.1f}", ink, at=3.5 + i * .15)
     s.write("Toolkit — " + ". ".join(f"{label.title()}: {', '.join(items)}" for label, items in rows))
 
 
@@ -228,28 +244,28 @@ def portfolio(name, ink):
     bottom = baseline + size * .42  # clears the italic p descender
 
     s = Svg(name, round(bottom + 46 + GAP))
-    section_label(s, "03", "PORTFOLIO", ink, right="ADRZ-26.VERCEL.APP")
-    s.rich(0, baseline, [(t, f, f"{size * scale:.1f}") for t, f, scale in line], f"{size:.1f}", ink)
-    rule(s, bottom, ink)
-    s.text(0, bottom + 40, "CODE, AI, MOTION & VISUALS", "mono", LABEL, ink, tracking=1, extra=' fill-opacity=".5"')
-    s.text(W, bottom + 40, "(CLICK TO OPEN ↗)", "mono", LABEL, ink, anchor="end", tracking=1)
+    section_label(s, "03", "PORTFOLIO", ink, right="ADRZ-26.VERCEL.APP", at=4.4)
+    s.rich(0, baseline, [(t, f, f"{size * scale:.1f}") for t, f, scale in line], f"{size:.1f}", ink, at=4.6)
+    rule(s, bottom, ink, at=5.0)
+    s.text(0, bottom + 40, "CODE, AI, MOTION & VISUALS", "mono", LABEL, ink, tracking=1, cls="rise", extra=' fill-opacity=".5"' + delay(5.2))
+    s.text(W, bottom + 40, "(CLICK TO OPEN ↗)", "mono", LABEL, ink, anchor="end", tracking=1, cls="pulse")
     s.write("Visit my portfolio — adrz-26.vercel.app")
 
 
 def contact(name, ink):
     s = Svg(name, RULE_Y + 2)
-    section_label(s, "04", "CONTACT", ink, right="SAY HELLO")
+    section_label(s, "04", "CONTACT", ink, right="SAY HELLO", at=5.6)
     s.write("Contact")
 
 
 LINK_W = 400
 
 
-def contact_link(name, ink, num, word):
+def contact_link(name, ink, num, word, at=5.9):
     """One clickable third of the contact row; the README places three side by side."""
     s = Svg(name, 150, width=LINK_W)
-    s.text(0, 40, f"({num})", "mono", LABEL, ink, tracking=1, extra=' fill-opacity=".5"')
-    s.rich(0, 118, [(word + " ", "light", 64), ("↗", "light", 52)], 64, ink)
+    s.text(0, 40, f"({num})", "mono", LABEL, ink, tracking=1, cls="rise", extra=' fill-opacity=".5"' + delay(at))
+    s.rich(0, 118, [(word + " ", "light", 64), ("↗", "light", 52)], 64, ink, at=at + .1)
     s.write(f"{word} ↗")
 
 
@@ -271,6 +287,6 @@ if __name__ == "__main__":
         toolkit(f"toolkit-{theme}.svg", ink)
         portfolio(f"portfolio-{theme}.svg", ink)
         contact(f"contact-{theme}.svg", ink)
-        for num, word in (("01", "LinkedIn"), ("02", "Email"), ("03", "GitHub")):
-            contact_link(f"contact-{word.lower()}-{theme}.svg", ink, num, word)
+        for k, (num, word) in enumerate((("01", "LinkedIn"), ("02", "Email"), ("03", "GitHub"))):
+            contact_link(f"contact-{word.lower()}-{theme}.svg", ink, num, word, at=5.9 + k * .2)
     bust_readme_cache()
