@@ -133,11 +133,35 @@ ANIM_CSS = (
 )
 
 
-SHIFT = 0.0  # seconds added to every delay; set per panel so the page plays top to bottom
+SHIFT = 0.0  # seconds added to every delay; set per panel by schedule() so the page plays top to bottom
+SEEN = []  # every unshifted delay used while rendering, so schedule() can measure a panel's span
 
 
 def delay(seconds):
+    SEEN.append(seconds)
     return f' style="animation-delay:{seconds + SHIFT:.2f}s"'
+
+
+STEP = .3  # pause between the last reveal of one section and the first of the next
+
+
+def schedule(sections):
+    """Plays sections strictly one after another, in page order.
+
+    Each section is rendered once unshifted to measure its first and last delay, then again shifted so it
+    starts STEP after the previous section's last element. Hand-picked offsets drifted out of order whenever
+    a section's content changed, so the timing is measured instead of written down.
+    """
+    global SHIFT
+    clock = 0.0
+    for render in sections:
+        SHIFT = 0.0
+        SEEN.clear()
+        render()
+        lo, hi = min(SEEN), max(SEEN)
+        SHIFT = clock - lo
+        render()
+        clock += hi - lo + STEP
 
 
 # Labels are sized for phones too: the panels scale down to ~30% of their width there.
@@ -175,7 +199,7 @@ def header(name, ink):
     for i, (ch, font) in enumerate(letters):
         if ch == "'":
             x += gap * size
-        s.text(x, baseline, ch, font, f"{size:.1f}", ink, cls="rise", extra=f' style="animation-delay:{.1 + i * .06:.2f}s"')
+        s.text(x, baseline, ch, font, f"{size:.1f}", ink, cls="rise", extra=delay(.1 + i * .06))
         x += measure(ch, font, size)
 
     tagline = [("FRONTEND — ", "regular"), ("Developer", "eiko")]
@@ -420,24 +444,20 @@ def bust_readme_cache():
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     for theme, ink in (("light", INK), ("dark", PAPER)):
-        # Page order: header, about, work, toolkit, activity, monthly, portfolio, contact.
-        # Each panel keeps its own internal timing; SHIFT moves it into its slot so the page plays top to bottom.
-        SHIFT = 0
-        header(f"header-{theme}.svg", ink)
-        about(f"about-{theme}.svg", ink)          # starts 1.0s
-        SHIFT = 3.0
-        work(f"work-{theme}.svg", ink)            # starts 3.0s
-        repo_cards(theme, ink)
-        SHIFT = .8
-        toolkit(f"toolkit-{theme}.svg", ink)      # starts 4.0s
-        SHIFT = 4.0
-        activity(f"activity-{theme}.svg", ink)    # starts 5.0s
-        SHIFT = 3.8
-        monthly(f"monthly-{theme}.svg", ink)      # starts 6.2s
-        SHIFT = 3.6
-        portfolio(f"portfolio-{theme}.svg", ink)  # starts 8.0s
-        SHIFT = 3.2
-        contact(f"contact-{theme}.svg", ink)      # starts 8.8s
-        for k, (num, word) in enumerate((("01", "LinkedIn"), ("02", "Email"), ("03", "GitHub"))):
-            contact_link(f"contact-{word.lower()}-{theme}.svg", ink, num, word, at=5.9 + k * .2)
+        def contact_group(theme=theme, ink=ink):
+            contact(f"contact-{theme}.svg", ink)
+            for k, (num, word) in enumerate((("01", "LinkedIn"), ("02", "Email"), ("03", "GitHub"))):
+                contact_link(f"contact-{word.lower()}-{theme}.svg", ink, num, word, at=5.9 + k * .2)
+
+        # Page order, top to bottom. Keep this list in the same order as the README.
+        schedule([
+            lambda: header(f"header-{theme}.svg", ink),
+            lambda: about(f"about-{theme}.svg", ink),
+            lambda: (work(f"work-{theme}.svg", ink), repo_cards(theme, ink)),
+            lambda: toolkit(f"toolkit-{theme}.svg", ink),
+            lambda: activity(f"activity-{theme}.svg", ink),
+            lambda: monthly(f"monthly-{theme}.svg", ink),
+            lambda: portfolio(f"portfolio-{theme}.svg", ink),
+            contact_group,
+        ])
     bust_readme_cache()
