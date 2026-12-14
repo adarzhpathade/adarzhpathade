@@ -10,26 +10,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # The card fonts are licensed, so they are not in the repo. Add them to fonts/ to enable the daily refresh.
-      - id: fonts
-        run: |
-          if ls fonts/*.woff2 >/dev/null 2>&1; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "No fonts/ folder, skipping refresh"; fi
-      - if: steps.fonts.outputs.ok == 'true'
-        uses: actions/setup-python@v5
+      # The card fonts live in the portfolio repo, so they are checked out here instead of being copied.
+      - uses: actions/checkout@v4
+        with:
+          repository: adarzhpathade/adrz-portfolio
+          path: portfolio
+          sparse-checkout: src/fonts
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - if: steps.fonts.outputs.ok == 'true'
-        run: pip install fonttools brotli
+      - run: pip install fonttools brotli
       - name: Fetch contributions
-        if: steps.fonts.outputs.ok == 'true'
         run: python scripts/fetch_data.py
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Render README cards (graph, bars, tiles, repos)
-        if: steps.fonts.outputs.ok == 'true'
-        run: python scripts/build_assets.py fonts && python scripts/build_readme.py
+        run: python scripts/build_assets.py portfolio/src/fonts && python scripts/build_readme.py
       - name: Commit changes
-        if: steps.fonts.outputs.ok == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

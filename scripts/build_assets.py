@@ -132,9 +132,9 @@ ANIM_CSS = (
 SHIFT = 0.0  # seconds added to every delay; set per panel by schedule() so the page plays top to bottom
 SEEN = []  # every scaled, unshifted delay used while rendering, so schedule() can measure a panel's span
 # Scales when things start (the staggers), not how fast each element moves: the keyframe durations above
-# stay at their original pace. 1.0 is the original timing (about 12s for the page); .7 starts every
-# section earlier, so the page finishes revealing in about 8s.
-SPEED = .7
+# stay at their original pace. 1.0 is the original timing (about 12s for the page); .5 starts every
+# section earlier, so the page finishes revealing in about 6s.
+SPEED = .5
 
 
 def delay(seconds):
@@ -143,7 +143,7 @@ def delay(seconds):
     return f' style="animation-delay:{seconds + SHIFT:.2f}s"'
 
 
-STEP = .2  # pause between the last reveal of one section and the first of the next
+STEP = .12  # pause between the last reveal of one section and the first of the next
 
 
 def schedule(sections):
