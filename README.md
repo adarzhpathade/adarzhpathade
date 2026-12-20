@@ -1,6 +1,6 @@
-<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/hero-dark.svg?v=c8a35229"><source media="(prefers-color-scheme: light)" srcset="./assets/hero-light.svg?v=852998e1"><img src="./assets/hero-light.svg?v=852998e1" alt="adarsh pathade - diving deep into design &amp; tech" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/hero-dark.svg?v=e865bdf5"><source media="(prefers-color-scheme: light)" srcset="./assets/hero-light.svg?v=acb90c6d"><img src="./assets/hero-light.svg?v=acb90c6d" alt="adarsh pathade - diving deep into design &amp; tech" width="100%"></picture>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/bio-dark.svg?v=6d92eb35"><source media="(prefers-color-scheme: light)" srcset="./assets/bio-light.svg?v=c4ddbedf"><img src="./assets/bio-light.svg?v=c4ddbedf" alt="frontend developer &amp; B.Tech CS student. I obsess over quiet motion, sharp typography, and interfaces that feel human." width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/bio-dark.svg?v=20da22d7"><source media="(prefers-color-scheme: light)" srcset="./assets/bio-light.svg?v=ac1d279a"><img src="./assets/bio-light.svg?v=ac1d279a" alt="frontend developer &amp; B.Tech CS student. I obsess over quiet motion, sharp typography, and interfaces that feel human." width="100%"></picture>
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="./assets/work-dark.svg?v=99864617"><source media="(prefers-color-scheme: light)" srcset="./assets/work-light.svg?v=3848a34f"><img src="./assets/work-light.svg?v=3848a34f" alt="Work" width="100%"></picture>
 
