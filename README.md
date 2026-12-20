@@ -1,6 +1,6 @@
 <picture><source media="(prefers-color-scheme: dark)" srcset="./assets/hero-dark.svg?v=3d9be1dd"><source media="(prefers-color-scheme: light)" srcset="./assets/hero-light.svg?v=4eb67cad"><img src="./assets/hero-light.svg?v=4eb67cad" alt="adarsh pathade - diving deep into design &amp; tech" width="100%"></picture>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/about-dark.svg?v=e57d3c0a"><source media="(prefers-color-scheme: light)" srcset="./assets/about-light.svg?v=f42c023b"><img src="./assets/about-light.svg?v=f42c023b" alt="About: I build interfaces that feel alive - responsive, accessible and quietly animated." width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/bio-dark.svg?v=20da22d7"><source media="(prefers-color-scheme: light)" srcset="./assets/bio-light.svg?v=ac1d279a"><img src="./assets/bio-light.svg?v=ac1d279a" alt="frontend developer &amp; B.Tech CS student. I obsess over quiet motion, sharp typography, and interfaces that feel human." width="100%"></picture>
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="./assets/work-dark.svg?v=99864617"><source media="(prefers-color-scheme: light)" srcset="./assets/work-light.svg?v=3848a34f"><img src="./assets/work-light.svg?v=3848a34f" alt="Work" width="100%"></picture>
 
