@@ -10,22 +10,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # The card fonts live in the portfolio repo, so they are checked out here instead of being copied.
-      - uses: actions/checkout@v4
-        with:
-          repository: adarzhpathade/adrz-portfolio
-          path: portfolio
-          sparse-checkout: src/fonts
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install fonttools brotli
+      - run: pip install fonttools numpy pillow
       - name: Fetch contributions
         run: python scripts/fetch_data.py
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Render README cards (graph, bars, tiles, repos)
-        run: python scripts/build_assets.py portfolio/src/fonts && python scripts/build_readme.py
+      - name: Render continuous README page
+        run: python scripts/build_page.py && python scripts/build_readme.py
       - name: Commit changes
         run: |
           git config user.name "github-actions[bot]"

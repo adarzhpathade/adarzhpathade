@@ -1,12 +1,14 @@
 """Shared font-outlining, concentric-ring engraving, and crow rasterization helpers."""
 from __future__ import annotations
 
+import base64
+import io
 import math
 import re
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
@@ -312,3 +314,70 @@ def rasterize_crows(width: int, height: int, specs: list[tuple]) -> np.ndarray:
         field = np.maximum(field, mask * op)
 
     return np.clip(field, 0.0, 1.0)
+
+
+# ------------------------------------------------------ 35mm frosted-glass veil
+def gauss_2d(x, y, cx: float, cy: float, sx: float, sy: float, rot_deg: float = 0.0):
+    """Rotated 2D Gaussian lobe in normalized [0, 1] coordinates."""
+    rad = np.radians(rot_deg)
+    ca, sa = np.cos(rad), np.sin(rad)
+    xr = (x - cx) * ca + (y - cy) * sa
+    yr = -(x - cx) * sa + (y - cy) * ca
+    return np.exp(-((xr / sx) ** 2 + (yr / sy) ** 2))
+
+
+def build_veil_png_b64(
+    width: int,
+    height: int,
+    rgb: tuple[int, int, int],
+    lobes: list[tuple[float, float, float, float, float, float]],
+    peak_alpha: float,
+    seed: int = 31,
+    work_w: int = 320,
+    blur1: float = 9.0,
+    blur2: float = 22.0,
+    edge_pad: tuple[float, float] = (0.14, 0.14),
+    grain_std: float = 0.030,
+) -> str:
+    """Build a seamless transparent RGBA 35mm frosted-glass mist/shadow PNG as base64.
+
+    Each lobe: (weight, cx, cy, sx, sy, rot_deg) in normalized [0, 1] coords.
+    """
+    work_h = max(8, int(round(work_w * height / width)))
+    yy, xx = np.mgrid[0:work_h, 0:work_w]
+    x = xx / max(work_w - 1, 1)
+    y = yy / max(work_h - 1, 1)
+
+    raw = np.zeros((work_h, work_w), dtype=np.float64)
+    for w_lobe, cx, cy, sx, sy, rot_deg in lobes:
+        raw += w_lobe * gauss_2d(x, y, cx, cy, sx, sy, rot_deg)
+    raw_u8 = np.clip(raw / 1.45 * 255.0, 0, 255).astype(np.uint8)
+
+    img = Image.fromarray(raw_u8, mode="L")
+    b1 = np.asarray(img.filter(ImageFilter.GaussianBlur(radius=blur1)), dtype=np.float64) / 255.0
+    b2 = np.asarray(img.filter(ImageFilter.GaussianBlur(radius=blur2)), dtype=np.float64) / 255.0
+    field = 0.62 * b1 + 0.38 * b2
+
+    ex, ey = edge_pad
+    edge = (
+        smoothstep(0.0, ex, x)
+        * smoothstep(1.0, 1.0 - ex, x)
+        * smoothstep(0.0, ey, y)
+        * smoothstep(1.0, 1.0 - ey, y)
+    )
+    field = np.clip(field * edge, 0.0, 1.0) ** 1.15
+
+    rng = np.random.default_rng(seed)
+    grain = rng.normal(0.0, grain_std, field.shape) * (4.0 * field * (1.0 - field) + 0.05)
+    alpha = np.clip((field + grain) * peak_alpha, 0.0, 1.0) * edge
+
+    r, g, b = rgb
+    rgba = np.empty((work_h, work_w, 4), dtype=np.uint8)
+    rgba[..., 0] = r
+    rgba[..., 1] = g
+    rgba[..., 2] = b
+    rgba[..., 3] = np.round(alpha * 255.0).astype(np.uint8)
+
+    buf = io.BytesIO()
+    Image.fromarray(rgba, mode="RGBA").save(buf, format="PNG", optimize=True)
+    return base64.b64encode(buf.getvalue()).decode("ascii")
