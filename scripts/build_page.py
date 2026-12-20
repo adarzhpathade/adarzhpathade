@@ -111,22 +111,29 @@ def build_master_shadow(theme: str, work_w: int = 340) -> tuple[np.ndarray, floa
     b2 = np.asarray(img.filter(ImageFilter.GaussianBlur(radius=22)), dtype=np.float64) / 255.0
     field = 0.62 * b1 + 0.38 * b2
 
-    # Fade ONLY outer page edges + soft center trough through Selected Work 2x2 boundary
+    # Fade outer page edges + feather cleanly to exact 0 across GitHub's <br> inline-img seams
     edge = (
         smoothstep(0.0, 0.10, x)
         * smoothstep(1.0, 0.90, x)
         * smoothstep(0.0, 0.03, y)
         * smoothstep(1.0, 0.97, y)
     )
-    band_mask = smoothstep(0.440, 0.462, y) * smoothstep(0.692, 0.668, y)
-    center_trough = 1.0 - 0.88 * np.exp(-((x - 0.50) / 0.058) ** 2) * band_mask
-    # Gentle horizontal trough across the row seam between proj-1/2 and proj-3/4 (y = 2660/4700 = 0.566)
-    row_trough = 1.0 - 0.45 * np.exp(-((y - 0.566) / 0.016) ** 2)
-    field = np.clip(field * edge * center_trough * row_trough, 0.0, 1.0) ** 1.15
+    y_cut1 = TOP_H / TOTAL_H
+    y_cut2 = (TOP_H + PROJ_ROW_H) / TOTAL_H
+    y_cut3 = (TOP_H + PROJ_H) / TOTAL_H
+    h_seams = (
+        smoothstep(0.003, 0.024, np.abs(y - y_cut1))
+        * smoothstep(0.003, 0.024, np.abs(y - y_cut2))
+        * smoothstep(0.003, 0.024, np.abs(y - y_cut3))
+    )
+    band_mask = smoothstep(y_cut1 - 0.015, y_cut1 + 0.008, y) * smoothstep(y_cut3 + 0.015, y_cut3 - 0.008, y)
+    center_trough = 1.0 - (1.0 - smoothstep(0.006, 0.068, np.abs(x - 0.50))) * band_mask
+    seam_mask = edge * center_trough * h_seams
+    field = np.clip(field * seam_mask, 0.0, 1.0) ** 1.15
 
     rng = np.random.default_rng(31)
     grain = rng.normal(0.0, 0.028, field.shape) * (4.0 * field * (1.0 - field) + 0.04)
-    alpha = np.clip((field + grain) * THEMES[theme]["peak_alpha"], 0.0, 1.0) * edge
+    alpha = np.clip((field + grain) * THEMES[theme]["peak_alpha"], 0.0, 1.0) * seam_mask
 
     r, g, b = THEMES[theme]["rgb"]
     rgba = np.empty((work_h, work_w, 4), dtype=np.uint8)
