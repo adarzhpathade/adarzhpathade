@@ -32,7 +32,7 @@ def pic(name: str, alt: str, width: str = "100%") -> str:
     return (
         f'<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/{name}-dark.svg">'
         f'<source media="(prefers-color-scheme: light)" srcset="./assets/{name}-light.svg">'
-        f'<img src="./assets/{name}-light.svg" alt="{alt}" width="{width}"></picture>'
+        f'<img src="./assets/{name}-light.svg" alt="{alt}" width="{width}" align="top"></picture>'
     )
 
 
