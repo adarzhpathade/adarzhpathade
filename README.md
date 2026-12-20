@@ -1,4 +1,4 @@
-<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/header-dark.svg?v=014c314b"><source media="(prefers-color-scheme: light)" srcset="./assets/header-light.svg?v=4843519d"><img src="./assets/header-light.svg?v=4843519d" alt="ADARSH'26 - frontend developer, B.Tech CS & IT '28" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/hero-dark.svg?v=3d9be1dd"><source media="(prefers-color-scheme: light)" srcset="./assets/hero-light.svg?v=4eb67cad"><img src="./assets/hero-light.svg?v=4eb67cad" alt="adarsh pathade - diving deep into design &amp; tech" width="100%"></picture>
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="./assets/about-dark.svg?v=e57d3c0a"><source media="(prefers-color-scheme: light)" srcset="./assets/about-light.svg?v=f42c023b"><img src="./assets/about-light.svg?v=f42c023b" alt="About: I build interfaces that feel alive - responsive, accessible and quietly animated." width="100%"></picture>
 
